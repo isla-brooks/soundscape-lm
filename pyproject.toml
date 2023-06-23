@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "soundscape-lm"
+description = "环境声音理解工具包：声学场景分类与声音事件检测"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Han Xiaoyu" }]
+keywords = ["audio", "acoustic-scene", "sound-event-detection"]
+dynamic = ["version"]
+dependencies = [
+    "numpy>=1.23",
+    "scipy>=1.9",
+]
+
+[tool.hatch.version]
+path = "soundscape/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["soundscape"]
