@@ -27,25 +27,49 @@ def offset_close(
     return abs(reference.offset - estimated.offset) <= tolerance
 
 
+def _max_bipartite_matching(feasible: list[list[bool]]) -> int:
+    """Maximum-cardinality matching via Kuhn's augmenting paths.
+
+    ``feasible[i][j]`` marks whether reference ``i`` may match estimate ``j``.
+    Greedy matching is order-dependent and can under-count; this finds the
+    largest valid one-to-one assignment.
+    """
+    n_refs = len(feasible)
+    n_ests = len(feasible[0]) if feasible else 0
+    match_est = [-1] * n_ests
+
+    def augment(i: int, seen: list[bool]) -> bool:
+        for j in range(n_ests):
+            if feasible[i][j] and not seen[j]:
+                seen[j] = True
+                if match_est[j] == -1 or augment(match_est[j], seen):
+                    match_est[j] = i
+                    return True
+        return False
+
+    matched = 0
+    for i in range(n_refs):
+        if augment(i, [False] * n_ests):
+            matched += 1
+    return matched
+
+
 def _match_label(
     references: list[Event],
     estimates: list[Event],
     t_collar: float,
     offset_ratio: float,
 ) -> tuple[int, int, int]:
-    """Greedy one-to-one matching within a single label."""
-    used: set[int] = set()
-    tp = 0
-    for ref in references:
-        for j, est in enumerate(estimates):
-            if j in used:
-                continue
-            if onset_close(ref, est, t_collar) and offset_close(
-                ref, est, t_collar, offset_ratio
-            ):
-                used.add(j)
-                tp += 1
-                break
+    """Optimal one-to-one matching within a single label."""
+    feasible = [
+        [
+            onset_close(ref, est, t_collar)
+            and offset_close(ref, est, t_collar, offset_ratio)
+            for est in estimates
+        ]
+        for ref in references
+    ]
+    tp = _max_bipartite_matching(feasible)
     fp = len(estimates) - tp
     fn = len(references) - tp
     return tp, fp, fn
