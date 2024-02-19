@@ -22,11 +22,10 @@ def test_missed_event_counts_as_deletion():
 
 
 def test_false_alarm_counts_as_insertion():
-    ref: list[Event] = []
-    est = [Event(0.0, 1.0, "Dog")]
+    ref = [Event(1.0, 2.0, "Dog")]
+    est = [Event(1.0, 2.0, "Dog"), Event(3.0, 4.0, "Dog")]  # extra event
     metrics = SegmentBasedMetrics(["Dog"], time_resolution=1.0)
-    # one reference segment so nref > 0
-    metrics.evaluate([Event(1.0, 2.0, "Dog")], est + [Event(1.0, 2.0, "Dog")], duration=2.0)
+    metrics.evaluate(ref, est, duration=4.0)
     result = metrics.results()
     assert result["overall"]["insertion_rate"] == 1.0
 
