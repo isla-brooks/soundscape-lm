@@ -63,8 +63,7 @@ def _match_label(
     """Optimal one-to-one matching within a single label."""
     feasible = [
         [
-            onset_close(ref, est, t_collar)
-            and offset_close(ref, est, t_collar, offset_ratio)
+            onset_close(ref, est, t_collar) and offset_close(ref, est, t_collar, offset_ratio)
             for est in estimates
         ]
         for ref in references
