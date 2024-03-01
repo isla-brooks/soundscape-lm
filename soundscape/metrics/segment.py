@@ -87,7 +87,7 @@ class SegmentBasedMetrics:
 
     def results(self) -> dict[str, object]:
         """Return overall (micro) and per-class metrics."""
-        tp, fp, fn = self._tp.sum(), self._fp.sum(), self._fn.sum()
+        tp, fp, fn = int(self._tp.sum()), int(self._fp.sum()), int(self._fn.sum())
         error_rate = (self._sub + self._del + self._ins) / self._nref
         overall = {
             "precision": precision(tp, fp),
@@ -100,9 +100,9 @@ class SegmentBasedMetrics:
         }
         per_class = {
             label: {
-                "precision": precision(self._tp[i], self._fp[i]),
-                "recall": recall(self._tp[i], self._fn[i]),
-                "f_measure": f_measure(self._tp[i], self._fp[i], self._fn[i]),
+                "precision": precision(int(self._tp[i]), int(self._fp[i])),
+                "recall": recall(int(self._tp[i]), int(self._fn[i])),
+                "f_measure": f_measure(int(self._tp[i]), int(self._fp[i]), int(self._fn[i])),
             }
             for i, label in enumerate(self.labels)
         }
