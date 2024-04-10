@@ -34,6 +34,7 @@ class PrototypeSceneClassifier:
     def __init__(self) -> None:
         self.classes_: list[str] = []
         self.prototypes_: NDArray[np.float64] | None = None
+        self.temperature: float = 10.0
 
     def fit(
         self,
@@ -66,3 +67,10 @@ class PrototypeSceneClassifier:
     def predict(self, features: NDArray[np.float64]) -> list[str]:
         sims = self._similarity(features)
         return [self.classes_[i] for i in np.argmax(sims, axis=1)]
+
+    def predict_proba(self, features: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Softmax over temperature-scaled cosine similarities."""
+        sims = np.atleast_2d(self._similarity(features)) * self.temperature
+        sims -= sims.max(axis=1, keepdims=True)  # stabilise the exponential
+        exp = np.exp(sims)
+        return exp / exp.sum(axis=1, keepdims=True)
