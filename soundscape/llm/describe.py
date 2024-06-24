@@ -29,8 +29,7 @@ def render_description(scene: str, events: Sequence[Event], language: str = "zh"
     if language == "en":
         if not events:
             return (
-                f"The acoustic scene is most likely '{scene}', "
-                "with no salient foreground events."
+                f"The acoustic scene is most likely '{scene}', with no salient foreground events."
             )
         labels = ", ".join(_dominant_labels(events))
         return (
