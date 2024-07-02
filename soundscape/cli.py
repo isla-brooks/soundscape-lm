@@ -42,6 +42,50 @@ def _cmd_describe(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    from soundscape.io.labels import read_event_list
+
+    reference = read_event_list(args.reference)
+    estimated = read_event_list(args.estimated)
+    labels = sorted({e.label for e in reference} | {e.label for e in estimated})
+
+    if args.mode == "segment":
+        from soundscape.metrics.segment import SegmentBasedMetrics
+
+        metrics = SegmentBasedMetrics(labels, time_resolution=args.resolution)
+        result = metrics.evaluate(reference, estimated).results()["overall"]
+    else:
+        from soundscape.metrics.event import EventBasedMetrics
+
+        metrics = EventBasedMetrics(labels, t_collar=args.collar)
+        result = metrics.evaluate(reference, estimated).results()
+
+    for key, value in result.items():
+        print(f"{key}: {float(value):.4f}")
+    return 0
+
+
+def _cmd_demo(args: argparse.Namespace) -> int:
+    import numpy as np
+
+    from soundscape.features import FeatureConfig
+    from soundscape.llm.describe import SceneNarrator
+    from soundscape.sed import LinearFrameModel, SoundEventDetector
+    from soundscape.sed.labels import DESED_EVENTS
+
+    cfg = FeatureConfig()
+    rng = np.random.default_rng(args.seed)
+    signal = rng.standard_normal(int(cfg.sample_rate * args.seconds)) * 0.05
+
+    model = LinearFrameModel.random(cfg.n_mels, len(DESED_EVENTS), seed=args.seed)
+    detector = SoundEventDetector(model, DESED_EVENTS, cfg)
+    events = detector.detect(signal)
+
+    print(f"检测到 {len(events)} 个事件")
+    print(SceneNarrator(language="zh").describe("street_traffic", events))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="soundscape",
@@ -62,6 +106,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_describe.add_argument("--events", help="事件列表文件（onset offset label）")
     p_describe.add_argument("--lang", default="zh", choices=["zh", "en"], help="描述语言")
     p_describe.set_defaults(handler=_cmd_describe)
+
+    p_eval = sub.add_parser("evaluate", help="计算声音事件检测指标")
+    p_eval.add_argument("--reference", required=True, help="参考事件列表文件")
+    p_eval.add_argument("--estimated", required=True, help="预测事件列表文件")
+    p_eval.add_argument("--mode", default="segment", choices=["segment", "event"])
+    p_eval.add_argument("--resolution", type=float, default=1.0, help="分段时间分辨率（秒）")
+    p_eval.add_argument("--collar", type=float, default=0.2, help="事件匹配时间容差（秒）")
+    p_eval.set_defaults(handler=_cmd_evaluate)
+
+    p_demo = sub.add_parser("demo", help="在合成音频上运行完整流程")
+    p_demo.add_argument("--seconds", type=float, default=4.0)
+    p_demo.add_argument("--seed", type=int, default=0)
+    p_demo.set_defaults(handler=_cmd_demo)
 
     return parser
 
