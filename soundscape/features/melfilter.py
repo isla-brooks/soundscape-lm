@@ -41,10 +41,10 @@ def mel_filterbank(
     n_freqs = n_fft // 2 + 1
     fft_freqs = np.linspace(0.0, sample_rate / 2.0, n_freqs)
 
-    mel_min = 2595.0 * np.log10(1.0 + fmin / 700.0)
-    mel_max = 2595.0 * np.log10(1.0 + fmax / 700.0)
+    mel_min = float(hz_to_mel(fmin))
+    mel_max = float(hz_to_mel(fmax))
     mel_points = np.linspace(mel_min, mel_max, n_mels + 2)
-    hz_points = 700.0 * (10.0 ** (mel_points / 2595.0) - 1.0)
+    hz_points = mel_to_hz(mel_points)
 
     weights = np.zeros((n_mels, n_freqs), dtype=np.float64)
     for m in range(1, n_mels + 1):
