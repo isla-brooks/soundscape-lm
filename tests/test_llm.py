@@ -20,7 +20,7 @@ def test_offline_description_english():
 
 
 def test_narrator_routes_through_backend():
-    narrator = SceneNarrator(backend=TemplateBackend(lead_in="X:"), language="en")
+    narrator = SceneNarrator(backend=TemplateBackend(prefix="X:"), language="en")
     out = narrator.describe("park", [Event(0.0, 1.0, "Dog")])
     assert out.startswith("X:")
     assert "park" in out  # the built prompt embeds the scene
