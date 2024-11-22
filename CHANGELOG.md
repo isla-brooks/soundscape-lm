@@ -5,10 +5,6 @@
 
 ## [Unreleased]
 
-### Added
-- `AnalysisPipeline`：把特征、场景分类、事件检测与描述串成端到端流程。
-- 命令行 `soundscape evaluate` / `describe` / `demo` 子命令。
-
 ## [0.1.0] - 2026-07-05
 
 首个公开版本，包含环境声音理解的基础组件。
@@ -21,6 +17,8 @@
   检索指标（R@k、mAP@10）。
 - **检索**：`EmbeddingIndex` 余弦相似度检索与 top-k 搜索。
 - **LLM**：离线场景描述模板与 OpenAI 兼容后端。
+- **流程与 CLI**：`AnalysisPipeline` 端到端流程；`scenes` / `events` /
+  `describe` / `evaluate` / `demo` 命令行子命令。
 - 完整的开发基础设施：CI、ruff、mypy、pre-commit、覆盖率与示例。
 
 [Unreleased]: https://github.com/isla-brooks/soundscape-lm/compare/v0.1.0...HEAD
