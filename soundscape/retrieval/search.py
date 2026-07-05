@@ -20,8 +20,12 @@ class SearchResult:
 
 
 def _rank_indices(scores: NDArray[np.float64]) -> NDArray[np.intp]:
-    """Indices that sort a 1-D score vector from most to least similar."""
-    return np.argsort(-scores)
+    """Indices that sort a 1-D score vector from most to least similar.
+
+    ``kind="stable"`` keeps ties in their original order so results are
+    deterministic across runs and platforms.
+    """
+    return np.argsort(-scores, kind="stable")
 
 
 def search(
