@@ -43,22 +43,26 @@ def _cmd_describe(args: argparse.Namespace) -> int:
 
 
 def _cmd_evaluate(args: argparse.Namespace) -> int:
+    from typing import cast
+
     from soundscape.io.labels import read_event_list
 
     reference = read_event_list(args.reference)
     estimated = read_event_list(args.estimated)
     labels = sorted({e.label for e in reference} | {e.label for e in estimated})
 
+    result: dict[str, float]
     if args.mode == "segment":
         from soundscape.metrics.segment import SegmentBasedMetrics
 
-        metrics = SegmentBasedMetrics(labels, time_resolution=args.resolution)
-        result = metrics.evaluate(reference, estimated).results()["overall"]
+        seg = SegmentBasedMetrics(labels, time_resolution=args.resolution)
+        overall = seg.evaluate(reference, estimated).results()["overall"]
+        result = cast("dict[str, float]", overall)
     else:
         from soundscape.metrics.event import EventBasedMetrics
 
-        metrics = EventBasedMetrics(labels, t_collar=args.collar)
-        result = metrics.evaluate(reference, estimated).results()
+        ev = EventBasedMetrics(labels, t_collar=args.collar)
+        result = ev.evaluate(reference, estimated).results()
 
     for key, value in result.items():
         print(f"{key}: {float(value):.4f}")
