@@ -19,8 +19,8 @@ class TemplateBackend:
     或自定义后端。
     """
 
-    def __init__(self, lead_in: str = "[template] ") -> None:
-        self.lead_in = lead_in
+    def __init__(self, prefix: str = "[template] ") -> None:
+        self.prefix = prefix
 
     def complete(self, prompt: str) -> str:
-        return f"{self.lead_in}{prompt}"
+        return f"{self.prefix}{prompt}"
