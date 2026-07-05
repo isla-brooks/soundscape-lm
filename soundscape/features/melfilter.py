@@ -32,6 +32,9 @@ def mel_filterbank(
     """
     if fmax is None:
         fmax = sample_rate / 2.0
+    # filters above Nyquist carry no energy; clamp so callers can pass a loose
+    # upper bound without producing empty rows.
+    fmax = min(fmax, sample_rate / 2.0)
     if fmin >= fmax:
         raise ValueError("fmin must be smaller than fmax")
 
