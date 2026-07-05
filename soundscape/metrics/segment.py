@@ -1,0 +1,89 @@
+"""Segment-based sound-event-detection metrics.
+
+Events are rasterised onto a fixed time grid (``time_resolution`` seconds) and
+scored per segment, following the DCASE / ``sed_eval`` convention. Metrics can
+be accumulated across many files before reading the aggregated result.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+import numpy as np
+from numpy.typing import NDArray
+
+from soundscape.metrics.prf import f_measure, precision, recall
+from soundscape.sed.events import Event
+
+
+def event_roll(
+    events: Sequence[Event],
+    labels: Sequence[str],
+    time_resolution: float,
+    n_segments: int,
+) -> NDArray[np.bool_]:
+    """Rasterise events onto a ``(n_segments, n_labels)`` boolean grid."""
+    index = {label: i for i, label in enumerate(labels)}
+    roll = np.zeros((n_segments, len(labels)), dtype=bool)
+    for event in events:
+        if event.label not in index:
+            continue
+        start = int(math.floor(event.onset / time_resolution))
+        end = int(math.ceil(event.offset / time_resolution))
+        start = max(0, min(start, n_segments))
+        end = max(0, min(end, n_segments))
+        roll[start:end, index[event.label]] = True
+    return roll
+
+
+class SegmentBasedMetrics:
+    """Accumulate segment-based precision, recall and F-score."""
+
+    def __init__(self, labels: Sequence[str], time_resolution: float = 1.0) -> None:
+        if time_resolution <= 0:
+            raise ValueError("time_resolution must be positive")
+        self.labels = list(labels)
+        self.time_resolution = time_resolution
+        n = len(self.labels)
+        self._tp = np.zeros(n, dtype=np.int64)
+        self._fp = np.zeros(n, dtype=np.int64)
+        self._fn = np.zeros(n, dtype=np.int64)
+
+    def evaluate(
+        self,
+        reference: Sequence[Event],
+        estimated: Sequence[Event],
+        duration: float | None = None,
+    ) -> SegmentBasedMetrics:
+        """Score one file's reference vs. estimated events."""
+        if duration is None:
+            offsets = [e.offset for e in reference] + [e.offset for e in estimated]
+            duration = max(offsets) if offsets else 0.0
+        n_segments = max(1, int(math.ceil(duration / self.time_resolution)))
+
+        ref = event_roll(reference, self.labels, self.time_resolution, n_segments)
+        est = event_roll(estimated, self.labels, self.time_resolution, n_segments)
+
+        self._tp += (ref & est).sum(axis=0)
+        self._fp += (~ref & est).sum(axis=0)
+        self._fn += (ref & ~est).sum(axis=0)
+        return self
+
+    def results(self) -> dict[str, object]:
+        """Return overall (micro) and per-class metrics."""
+        tp, fp, fn = self._tp.sum(), self._fp.sum(), self._fn.sum()
+        overall = {
+            "precision": precision(tp, fp),
+            "recall": recall(tp, fn),
+            "f_measure": f_measure(tp, fp, fn),
+        }
+        per_class = {
+            label: {
+                "precision": precision(self._tp[i], self._fp[i]),
+                "recall": recall(self._tp[i], self._fn[i]),
+                "f_measure": f_measure(self._tp[i], self._fp[i], self._fn[i]),
+            }
+            for i, label in enumerate(self.labels)
+        }
+        return {"overall": overall, "class_wise": per_class}
