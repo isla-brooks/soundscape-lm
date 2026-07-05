@@ -70,8 +70,7 @@ def mean_average_precision_at_k(
         raise ValueError("k must be positive")
     ranking = rank_items(similarity)
     scores = [
-        average_precision_at_k(ranking[i].tolist(), relevant[i], k)
-        for i in range(len(relevant))
+        average_precision_at_k(ranking[i].tolist(), relevant[i], k) for i in range(len(relevant))
     ]
     return float(np.mean(scores)) if scores else 0.0
 
