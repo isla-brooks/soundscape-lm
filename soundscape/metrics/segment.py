@@ -88,15 +88,17 @@ class SegmentBasedMetrics:
     def results(self) -> dict[str, object]:
         """Return overall (micro) and per-class metrics."""
         tp, fp, fn = int(self._tp.sum()), int(self._fp.sum()), int(self._fn.sum())
-        error_rate = (self._sub + self._del + self._ins) / self._nref
+        # guard against reading results before any file was evaluated
+        nref = self._nref if self._nref > 0 else 1
+        error_rate = (self._sub + self._del + self._ins) / nref
         overall = {
             "precision": precision(tp, fp),
             "recall": recall(tp, fn),
             "f_measure": f_measure(tp, fp, fn),
             "error_rate": error_rate,
-            "substitution_rate": self._sub / self._nref,
-            "deletion_rate": self._del / self._nref,
-            "insertion_rate": self._ins / self._nref,
+            "substitution_rate": self._sub / nref,
+            "deletion_rate": self._del / nref,
+            "insertion_rate": self._ins / nref,
         }
         per_class = {
             label: {
