@@ -49,6 +49,11 @@ class SegmentBasedMetrics:
         self._tp = np.zeros(n, dtype=np.int64)
         self._fp = np.zeros(n, dtype=np.int64)
         self._fn = np.zeros(n, dtype=np.int64)
+        # error-rate accounting (substitutions / deletions / insertions)
+        self._sub = 0
+        self._del = 0
+        self._ins = 0
+        self._nref = 0
 
     def evaluate(
         self,
@@ -68,15 +73,30 @@ class SegmentBasedMetrics:
         self._tp += (ref & est).sum(axis=0)
         self._fp += (~ref & est).sum(axis=0)
         self._fn += (ref & ~est).sum(axis=0)
+
+        # Per-segment error rate: within each segment the false negatives and
+        # false positives are paired up into substitutions, and the surplus
+        # becomes deletions or insertions (Mesaros et al., 2016).
+        seg_fn = (ref & ~est).sum(axis=1)
+        seg_fp = (~ref & est).sum(axis=1)
+        self._sub += int(np.minimum(seg_fn, seg_fp).sum())
+        self._del += int(np.maximum(seg_fn - seg_fp, 0).sum())
+        self._ins += int(np.maximum(seg_fp - seg_fn, 0).sum())
+        self._nref += int(ref.sum())
         return self
 
     def results(self) -> dict[str, object]:
         """Return overall (micro) and per-class metrics."""
         tp, fp, fn = self._tp.sum(), self._fp.sum(), self._fn.sum()
+        error_rate = (self._sub + self._del + self._ins) / self._nref
         overall = {
             "precision": precision(tp, fp),
             "recall": recall(tp, fn),
             "f_measure": f_measure(tp, fp, fn),
+            "error_rate": error_rate,
+            "substitution_rate": self._sub / self._nref,
+            "deletion_rate": self._del / self._nref,
+            "insertion_rate": self._ins / self._nref,
         }
         per_class = {
             label: {
