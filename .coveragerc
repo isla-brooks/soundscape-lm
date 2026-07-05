@@ -1,0 +1,14 @@
+[run]
+source = soundscape
+branch = True
+omit =
+    soundscape/llm/openai_backend.py
+
+[report]
+show_missing = True
+skip_covered = False
+exclude_lines =
+    pragma: no cover
+    raise NotImplementedError
+    if TYPE_CHECKING:
+    \.\.\.
