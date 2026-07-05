@@ -46,7 +46,6 @@ class AnalysisPipeline:
     def analyze(self, signal: NDArray[np.float64]) -> AnalysisResult:
         features = logmel_spectrogram(signal, self.feature_config)
         pooled = mean_std_pool(features)[np.newaxis, :]
-        # print("pooled", pooled.shape)  # debug
         scene = self.classifier.predict(pooled)[0]
         # TODO: batch multiple clips through the detector for throughput
         events = self.detector.detect_from_features(features)
