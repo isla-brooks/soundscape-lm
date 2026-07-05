@@ -32,9 +32,7 @@ def test_evaluate_segment_from_files(tmp_path, capsys):
     est = tmp_path / "est.txt"
     ref.write_text("0.0\t1.0\tDog\n", encoding="utf-8")
     est.write_text("0.0\t1.0\tDog\n", encoding="utf-8")
-    code = main(
-        ["evaluate", "--reference", str(ref), "--estimated", str(est), "--mode", "segment"]
-    )
+    code = main(["evaluate", "--reference", str(ref), "--estimated", str(est), "--mode", "segment"])
     assert code == 0
     out = capsys.readouterr().out
     assert "f_measure" in out
